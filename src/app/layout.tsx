@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { SiteNav } from "@/components/site-nav";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
         <footer className="border-t border-foreground/10 py-8 text-center text-xs text-foreground/55">
           Open submissions — be kind, verify people off-platform, and keep contacts safe.
         </footer>
+        <Analytics />
       </body>
     </html>
   );
