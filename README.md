@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Campus Start — student startup ideas (MVP)
 
-## Getting Started
+Next.js (App Router) on Vercel with **Supabase Postgres**. Students post public pitches; visitors can signal collaboration interest. Writes use the **Supabase service role** on the server; public reads use the **anon** key with **RLS** (Row Level Security).
 
-First, run the development server:
+## Prerequisites
+
+- Node 20+
+- A [Supabase](https://supabase.com) project
+
+## 1. Database setup (Supabase)
+
+1. Open your project → **SQL Editor**.
+2. Paste and run the migration in [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql).
+
+This creates `ideas` and `interests`, enables RLS, and allows:
+
+- **anon**: `SELECT` on `ideas` where `status = 'published'` only.
+- **anon**: no `SELECT` on `interests` (contact stays server-side; snippets are loaded with the service role in Next.js).
+
+Inserts/updates from the app use the **service role** and bypass RLS.
+
+## 2. Environment variables
+
+Copy [`.env.example`](.env.example) to `.env.local` (or `.env`) and fill in:
+
+| Variable | Where to find it |
+| -------- | ---------------- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → **Settings** → **API** → Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → **Settings** → **API** → anon / publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → **Settings** → **API** → `service_role` **secret** |
+
+**Never** expose `SUPABASE_SERVICE_ROLE_KEY` to the browser or commit it. On Vercel, add all three under **Project → Settings → Environment Variables** (Production and Preview).
+
+## 3. Local dev
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 4. Deploy on Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Push this repo to GitHub (or connect the folder in Vercel).
+2. Import the project in Vercel (framework: Next.js).
+3. Set the same three Supabase env vars for **Production** and **Preview**.
+4. Deploy.
 
-## Learn More
+Preview deployments should use a Supabase **branch** database or a dedicated dev project if you want isolated data; otherwise previews share production data.
 
-To learn more about Next.js, take a look at the following resources:
+## Abuse resistance (MVP)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Zod validation and length limits on server actions.
+- Honeypot fields on public forms.
+- Per-IP **in-memory** rate limits (best effort on serverless; for strict limits add [Upstash](https://upstash.com) or similar).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
 
-## Deploy on Vercel
+- `src/app` — routes: `/`, `/ideas`, `/ideas/[id]`, `/submit`
+- `src/app/actions` — server actions (service role writes)
+- `src/lib/data/ideas.ts` — reads (anon + redacted interest snippets via admin client)
+- `src/lib/supabase` — browser-safe server client and admin client
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## License
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT (or your choice).
